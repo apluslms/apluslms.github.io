@@ -36,6 +36,7 @@ import json
 import locale
 import os.path
 import re
+import time
 
 import requests
 import requests_cache
@@ -174,6 +175,13 @@ class Github:
 
             data = r.json()
             if isinstance(data, dict):
+                if r.status_code == 403:
+                    print("WARNING: API rate limit reached, waiting for reset...")
+                    reset_time = int(r.headers.get('X-RateLimit-Reset', time.time() + 60))
+                    sleep_time = max(reset_time - int(time.time()), 0)
+                    print(f"Sleeping for {sleep_time} seconds...")
+                    time.sleep(sleep_time)
+                    continue
                 raise ValueError(f"API ERROR: {data.get('message') or data}")
             for user in data:
                 user = self.get_user(user)
